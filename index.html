@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mr. Bear Game — Последний Медведь</title>
+
+  <!-- Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f1116;
+      --panel: #161a23;
+      --accent: #f4a261;
+      --accent2: #e76f51;
+      --text: #e8e4d9;
+      --muted: #8a8578;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .header {
+      background: linear-gradient(#161a23, #0f1116);
+      border-bottom: 3px solid #2a2f3a;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header .bear {
+      font-size: 42px;
+      line-height: 1;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: -.5px;
+    }
+    .header .tag {
+      font-size: 13px;
+      color: var(--accent);
+      background: #222831;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-left: 8px;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+    .main {
+      display: grid;
+      grid-template-columns: 260px 1fr 260px;
+      gap: 18px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid #222831;
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--accent);
+    }
+    .canvas-wrap {
+      position: relative;
+      background: #11151d;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      border: 1px solid #222831;
+    }
+    canvas {
+      display: block;
+      border-radius: 10px;
+      background: #1a211f;
+      cursor: crosshair;
+      box-shadow: inset 0 0 60px rgba(0,0,0,.6);
+      max-width: 100%;
+      height: auto;
+    }
+    .tg-app canvas {
+      max-height: 68vh;
+      width: 100% !important;
+      height: auto !important;
+    }
+    .stats {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      background: #222831;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stat .num {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 18px;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    button {
+      background: #222831;
+      color: var(--text);
+      border: 1px solid #363d4a;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .1s ease;
+    }
+    button:hover { background: #2a313f; border-color: #4a5263; }
+    button.primary {
+      background: var(--accent);
+      color: #111;
+      border-color: #f4a261;
+      font-size: 15px;
+    }
+    button.primary:hover { filter: brightness(1.05); }
+    button.danger {
+      background: #3a2323;
+      border-color: #5c3636;
+      color: #f0b3b3;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    .row button { flex: 1; }
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 3px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .value {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+      min-width: 28px;
+      text-align: right;
+    }
+    .player-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 4px;
+    }
+    .player-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #222831;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .player-item img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #3a414f;
+      flex-shrink: 0;
+    }
+    .player-item .name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .log {
+      max-height: 260px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #b9b4a8;
+    }
+    .log .entry {
+      padding: 4px 0;
+      border-bottom: 1px solid #222831;
+    }
+    .log .entry:last-child { border-bottom: none; }
+    .log .name { color: var(--accent2); font-weight: 600; }
+    .winner-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15,17,22,.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      z-index: 10;
+      flex-direction: column;
+      text-align: center;
+      gap: 12px;
+    }
+    .winner-overlay.show { display: flex; }
+    .winner-overlay .crown { font-size: 52px; }
+    .winner-overlay .title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--accent);
+    }
+    .winner-overlay .winner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #222831;
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+    .winner-overlay .winner img {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 4px solid var(--accent);
+    }
+    .footer {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .small { font-size: 11px; }
+    .mass-stat {
+      font-size: 12px;
+      color: #8a8578;
+      background: #1c212b;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-top: 4px;
+    }
+
+    /* Telegram Mini App specific styles */
+    .tg-app .header {
+      display: none; /* Hide custom header in Telegram, use native */
+    }
+    .tg-app .container {
+      padding: 6px 8px 12px;
+      max-width: 100%;
+    }
+    .tg-app .main {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .tg-app .panel {
+      display: none; /* Hide heavy panels on mobile by default */
+    }
+    .tg-app .stats {
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 13px;
+    }
+    .tg-app .stat {
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+    .tg-app #mass-info {
+      text-align: center;
+      font-size: 11px;
+    }
+
+    /* Mobile-first improvements */
+    @media (max-width: 768px) {
+      .tg-app .main {
+        gap: 6px;
+      }
+      .tg-app canvas {
+        max-height: 58vh;
+        border-radius: 8px;
+      }
+      .tg-app .canvas-wrap {
+        padding: 4px;
+      }
+      .tg-app .controls {
+        gap: 6px;
+      }
+      .tg-app button {
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+      .tg-app label {
+        font-size: 11px;
+      }
+      .tg-app input[type="range"] {
+        height: 4px;
+      }
+
+      /* Show compact mobile buttons */
+      .tg-app .mobile-controls {
+        display: flex !important;
+      }
+
+      /* On mobile make the top control panel compact and horizontal */
+      .tg-app .main > .panel:first-child {
+        display: block;
+        padding: 8px;
+      }
+      .tg-app .main > .panel:first-child .controls {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .tg-app .main > .panel:first-child label {
+        display: none; /* hide verbose labels on mobile to save space */
+      }
+    }
+
+    @media (min-width: 700px) {
+      .tg-app .main {
+        grid-template-columns: 180px 1fr 180px;
+        gap: 14px;
+      }
+      .tg-app .panel {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="bear">🐻</div>
+    <div>
+      <h1>Mr. Bear Game <span class="tag">LAST BEAR STANDING</span></h1>
+      <div style="font-size:13px; color:#8a8578; margin-top:-2px;">HTML5 + Canvas • До 6000+ участников • Визуально только ~50, остальные — фоновая симуляция</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="main">
+      <!-- LEFT CONTROLS -->
+      <div class="panel">
+        <h3>Управление</h3>
+        <div class="controls">
+          <div>
+            <label>Всего участников: <span id="count-val">280</span></label>
+            <input type="range" id="count" min="8" max="6000" step="1" value="280">
+            <div class="small" style="margin-top:2px; color:#555">Визуально на арене: до ~50. Остальные — фоновая симуляция.</div>
+          </div>
+
+          <div>
+            <label>Скорость движения: <span id="speed-val">1.0</span>x</label>
+            <input type="range" id="speed" min="0.4" max="2.2" step="0.1" value="1.0">
+          </div>
+
+          <div>
+            <label>Агрессия (стремление к другим): <span id="aggro-val">0.6</span></label>
+            <input type="range" id="aggro" min="0" max="1" step="0.05" value="0.6">
+          </div>
+
+          <div class="row">
+            <button id="btn-new" class="primary">🔄 Новые игроки</button>
+          </div>
+          <div class="row">
+            <button id="btn-start">▶️ Начать битву</button>
+            <button id="btn-pause">⏸ Пауза</button>
+          </div>
+          <div class="row">
+            <button id="btn-reset" class="danger">Сбросить арену</button>
+          </div>
+
+          <div style="margin-top:4px">
+            <button id="btn-real" style="width:100%">🌍 Загрузить реальных пользователей (randomuser.me)</button>
+          </div>
+          <div class="small" style="margin-top:2px; color:#666">Если нет интернета — будут использованы локальные аватарки</div>
+        </div>
+      </div>
+
+      <!-- CANVAS -->
+      <div>
+        <div class="stats">
+          <div class="stat">🐻 <span class="num" id="alive-count">0</span> / <span id="total-count">0</span> живы</div>
+          <div class="stat">На виду: <span class="num" id="visual-count">0</span></div>
+          <div class="stat">Ударов: <span class="num" id="hits">0</span></div>
+          <div class="stat">Время: <span class="num" id="time">00:00</span></div>
+        </div>
+        <div id="mass-info" class="mass-stat" style="display:none"></div>
+
+        <div class="canvas-wrap">
+          <canvas id="arena" width="820" height="620"></canvas>
+          <div id="winner-overlay" class="winner-overlay">
+            <div class="crown">👑</div>
+            <div class="title">MR. BEAR</div>
+            <div class="winner">
+              <img id="winner-img" alt="">
+              <div>
+                <div id="winner-name" style="font-size:22px; font-weight:700;"></div>
+                <div style="color:#f4a261; font-size:13px;">ПОБЕДИТЕЛЬ • ПОСЛЕДНИЙ МЕДВЕДЬ</div>
+              </div>
+            </div>
+            <button id="btn-play-again" class="primary" style="margin-top:8px">Играть ещё раз</button>
+          </div>
+        </div>
+        <div class="footer">Тапай по медведям — толкаешь • На телефоне холст автоматически масштабируется</div>
+
+        <!-- Mobile compact controls (shown only on small screens) -->
+        <div class="mobile-controls" style="display: none; margin-top: 6px; gap: 6px; flex-wrap: wrap; justify-content: center;">
+          <button onclick="document.getElementById('btn-start').click()" style="flex:1; min-width:90px;">▶ Начать</button>
+          <button onclick="document.getElementById('btn-new').click()" style="flex:1; min-width:90px;">🔄 Новые</button>
+          <button onclick="document.getElementById('btn-reset').click()" style="flex:1; min-width:90px;">Сброс</button>
+        </div>
+
+      <!-- RIGHT PANELS -->
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="panel">
+          <h3>В живых (<span id="alive-list-count">0</span>)</h3>
+          <div id="alive-list" class="player-list"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Выбыли</h3>
+          <div id="elim-log" class="log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== TELEGRAM WEB APP INTEGRATION ====================
+    let tg = null;
+    let isTelegram = false;
+
+    function initTelegramApp() {
+      try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          tg = window.Telegram.WebApp;
+          isTelegram = true;
+
+          tg.ready();
+          tg.expand();
+
+          // Make it feel native
+          tg.setHeaderColor('#0f1116');
+          tg.setBackgroundColor('#0f1116');
+
+          // Add class for TG-specific styles
+          document.body.classList.add('tg-app');
+
+          // In Telegram we rely more on MainButton + compact UI
+          // Side panels are already hidden via CSS on small screens
+          console.log('%c[MrBear] Running inside Telegram', 'color:#f4a261');
+
+          // Use Telegram theme if available
+          const params = tg.themeParams || {};
+          if (params.bg_color) {
+            document.documentElement.style.setProperty('--bg', params.bg_color);
+          }
+          if (params.button_color) {
+            document.documentElement.style.setProperty('--accent', params.button_color);
+          }
+
+          // MainButton for primary action (Start Battle / Play Again)
+          tg.MainButton.setParams({
+            text: '▶️ НАЧАТЬ БИТВУ',
+            color: '#f4a261',
+            text_color: '#111'
+          });
+
+          // We will control MainButton from game logic (see bindUI and checkWin)
+
+          // Back button (on some platforms)
+          tg.BackButton.onClick(() => {
+            tg.close();
+          });
+
+          // Optional: share data on close or victory
+          tg.onEvent('mainButtonClicked', () => {
+            // handled via game buttons mostly
+          });
+
+          console.log('%c[MrBear] Telegram Web App initialized', 'color:#f4a261');
+        }
+      } catch (e) {
+        console.warn('Telegram WebApp not available', e);
+      }
+    }
+
+    // Call as early as possible
+    initTelegramApp();
+
+    // ==================== CONFIG & STATE ====================
+    const canvas = document.getElementById('arena');
+    const ctx = canvas.getContext('2d', { alpha: true });
+
+    // Logical (internal) size — physics, collisions and drawing use these
+    const LOGICAL_W = 820;
+    const LOGICAL_H = 620;
+    const MARGIN = 42;
+
+    // These are the logical dimensions used by game logic
+    let W = LOGICAL_W;
+    let H = LOGICAL_H;
+
+    // Set internal resolution once (we don't change it on resize to keep physics stable)
+    canvas.width = LOGICAL_W;
+    canvas.height = LOGICAL_H;
+
+    // ==================== RESPONSIVE + MOBILE ====================
+    function resizeCanvas() {
+      const wrap = canvas.parentElement;
+      if (!wrap) return;
+
+      // Get available space (Telegram viewport is preferred)
+      let availWidth = wrap.clientWidth || window.innerWidth - 16;
+      let availHeight = Math.min(
+        wrap.clientHeight || 520,
+        window.innerHeight * 0.65,
+        isTelegram && tg ? (tg.viewportHeight || window.innerHeight) * 0.62 : window.innerHeight * 0.62
+      );
+
+      // Maintain aspect ratio of logical canvas
+      const aspect = LOGICAL_W / LOGICAL_H;
+      let newW = availWidth;
+      let newH = newW / aspect;
+
+      if (newH > availHeight) {
+        newH = availHeight;
+        newW = newH * aspect;
+      }
+
+      // Apply to element (internal resolution stays LOGICAL)
+      canvas.style.width = Math.floor(newW) + 'px';
+      canvas.style.height = Math.floor(newH) + 'px';
+    }
+
+    function setupMobileTouch() {
+      // Prevent page scroll when interacting with canvas on mobile
+      canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handleCanvasTouch(e);
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        e.preventDefault();
+      });
+    }
+
+    function handleCanvasTouch(e) {
+      if (!e.touches || e.touches.length === 0) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = LOGICAL_W / rect.width;
+      const scaleY = LOGICAL_H / rect.height;
+
+      // Use first touch
+      const touch = e.touches[0];
+      const cx = (touch.clientX - rect.left) * scaleX;
+      const cy = (touch.clientY - rect.top) * scaleY;
+
+      // Same logic as mouse click but using logical coordinates
+      const alive = alivePlayers;
+      let closest = null;
+      let cd = 999;
+
+      for (const p of visualPlayers) {
+        if (!p.alive) continue;
+        const d = dist({x: cx, y: cy}, p);
+        if (d < cd) { cd = d; closest = p; }
+      }
+      if (!closest || cd > 95) {
+        for (const p of alive) {
+          const d = dist({x: cx, y: cy}, p);
+          if (d < cd) { cd = d; closest = p; }
+        }
+      }
+
+      if (closest && cd < 145) {
+        const dx = closest.x - cx;
+        const dy = closest.y - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        const impulse = closest.isVisual ? 5.8 : 3.8;
+        closest.vx += (dx / len) * impulse;
+        closest.vy += (dy / len) * impulse;
+        closest.angle = Math.atan2(closest.vy, closest.vx);
+
+        spawnParticles(closest.x, closest.y, closest.isVisual ? 11 : 5, '#f4a261');
+        playHit(closest.isVisual ? 0.3 : 0.18, closest.isVisual ? 1.55 : 1.9);
+      }
+    }
+
+    // Initial resize + listeners
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+    });
+
+    window.addEventListener('orientationchange', () => {
+      setTimeout(resizeCanvas, 150);
+    });
+
+    if (isTelegram && tg) {
+      tg.onEvent('viewportChanged', () => {
+        setTimeout(resizeCanvas, 80);
+      });
+    }
+
+    // Call once after DOM ready
+    setTimeout(resizeCanvas, 150);
+
+    const MAX_VISUAL = 52;          // max beautiful rendered avatars on screen
+    const SWARM_SAMPLE = 380;       // how many cheap dots we draw for the "thousands"
+    const CELL_SIZE = 82;           // spatial hash cell size for fast collisions
+
+    let players = [];
+    let particles = [];
+    let running = false;
+    let lastTime = 0;
+    let elapsed = 0;
+    let hits = 0;
+    let raf = null;
+    let totalInitial = 0;
+
+    let visualPlayers = [];         // subset of players that get full avatar rendering
+    let alivePlayers = [];          // maintained list of currently alive fighters (big perf win)
+    let lastVisualRefresh = 0;
+    let lastUIUpdate = 0;           // throttle expensive DOM updates during heavy initial battles
+
+    // Settings (updated from UI)
+    let settings = {
+      count: 18,
+      speed: 1.0,
+      aggro: 0.6
+    };
+
+    // ==================== HELPERS ====================
+    function rand(min, max) { return Math.random() * (max - min) + min; }
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // Russian + international fun names (used for small games)
+    const NAME_POOL = [
+      "Миша", "Боря", "Гриша", "Лёша", "Саня", "Вова", "Костя", "Димон", "Женя", "Паша",
+      "Тимур", "Артём", "Игорь", "Максим", "Никита", "Рома", "Денис", "Слава", "Ярик", "Олег",
+      "Bruno", "Leo", "Max", "Finn", "Oscar", "Milo", "Hugo", "Luka", "Kai", "Jasper",
+      "Nico", "Alex", "Sam", "Ben", "Theo", "Eli", "Mason", "Luca", "Zane", "Cole"
+    ];
+
+    // Large pools for realistic full names even with 5000+ players
+    const FIRST_NAMES = [
+      "Алексей","Максим","Иван","Дмитрий","Артём","Никита","Михаил","Егор","Илья","Кирилл",
+      "Владимир","Сергей","Андрей","Олег","Роман","Денис","Павел","Григорий","Василий","Тимофей",
+      "Alexander","James","William","Benjamin","Lucas","Henry","Oliver","Elijah","Liam","Noah",
+      "Emma","Olivia","Sophia","Isabella","Mia","Charlotte","Amelia","Harper","Evelyn","Abigail"
+    ];
+    const LAST_NAMES = [
+      "Иванов","Петров","Сидоров","Смирнов","Кузнецов","Попов","Васильев","Павлов","Семёнов","Голубев",
+      "Виноградов","Богданов","Воробьёв","Соколов","Михайлов","Фёдоров","Морозов","Волков","Алексеев","Лебедев",
+      "Smith","Johnson","Williams","Brown","Jones","Garcia","Miller","Davis","Rodriguez","Martinez",
+      "Hernandez","Lopez","Gonzalez","Wilson","Anderson","Thomas","Taylor","Moore","Jackson","Martin"
+    ];
+
+    function pickName(used) {
+      let name;
+      do { name = NAME_POOL[Math.floor(Math.random() * NAME_POOL.length)]; }
+      while (used.has(name));
+      used.add(name);
+      return name;
+    }
+
+    function generateRealisticName(id) {
+      // Deterministic but looks real. Good for thousands of players + the final winner
+      const first = FIRST_NAMES[id % FIRST_NAMES.length];
+      const last = LAST_NAMES[(id * 13 + 7) % LAST_NAMES.length];
+      return `${first} ${last}`;
+    }
+
+    // Generate local avatar URL (pravatar gives consistent different faces)
+    function makeLocalAvatar(seed) {
+      return `https://i.pravatar.cc/128?u=bear${seed}`;
+    }
+
+    // ==================== PLAYER ====================
+    // Lightweight by design. Heavy image stuff only for "visual" players.
+    class Player {
+      constructor(id, name, x, y, isVisual = false) {
+        this.id = id;
+        this.name = name || ('Медведь #' + (10000 + id));
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.radius = 26;
+        this.alive = true;
+        this.angle = Math.random() * Math.PI * 2;
+        this.speed = rand(1.55, 2.4);
+        this.power = rand(0.81, 1.24);
+        this.lastHit = 0;
+
+        // Visual / avatar stuff — lazy
+        this.isVisual = !!isVisual;
+        this.avatarUrl = null;
+        this.img = null;
+        this.imgLoaded = false;
+
+        this.hitsTaken = 0;
+      }
+
+      get currentSpeed() {
+        return this.speed * settings.speed;
+      }
+
+      // Promote this background player to a full visual avatar (loads image once)
+      promoteToVisual() {
+        if (this.isVisual) return;
+        this.isVisual = true;
+        this.radius = 26;
+
+        // Make sure the winner / visible fighters have cool real-sounding names
+        if (!this.name || this.name.startsWith('Медведь #')) {
+          this.name = generateRealisticName(this.id);
+        }
+
+        // fresh unique face
+        const seed = (this.id * 7919) ^ (Date.now() & 0xffff);
+        this.avatarUrl = `https://i.pravatar.cc/128?u=bear${seed}`;
+        this.img = new Image();
+        this.img.onload = () => { this.imgLoaded = true; };
+        this.img.src = this.avatarUrl;
+      }
+    }
+
+    // ==================== PARTICLES ====================
+    function spawnParticles(x, y, count = 14, color = '#f4a261') {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x, y,
+          vx: rand(-3.2, 3.2),
+          vy: rand(-3.2, 3.2),
+          life: rand(22, 38),
+          size: rand(2.5, 4.5),
+          color: (Math.random() < 0.4) ? '#ffe8c2' : color
+        });
+      }
+    }
+
+    function updateParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06; // gravity
+        p.life -= 1;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    function drawParticles() {
+      ctx.save();
+      for (const p of particles) {
+        const alpha = Math.max(0.1, p.life / 32);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.6 + (p.life / 38) * 0.8), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // ==================== SIMPLE AUDIO (Web Audio) ====================
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+      }
+      return audioCtx;
+    }
+    function playHit(vol = 0.6, pitch = 1) {
+      const ac = getAudio();
+      if (!ac) return;
+      try {
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        const f = ac.createBiquadFilter();
+        o.type = 'sawtooth';
+        o.frequency.value = 118 * pitch;
+        f.type = 'lowpass';
+        f.frequency.value = 680;
+        g.gain.value = vol;
+
+        const noise = ac.createBufferSource();
+        const buffer = ac.createBuffer(1, ac.sampleRate * 0.18, ac.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        noise.buffer = buffer;
+
+        const ng = ac.createGain();
+        ng.gain.value = vol * 0.55;
+
+        const master = ac.createGain();
+        master.gain.value = 0.9;
+
+        const t = ac.currentTime;
+        g.gain.setValueAtTime(vol, t);
+        g.gain.linearRampToValueAtTime(0.001, t + 0.28);
+        ng.gain.setValueAtTime(ng.gain.value, t);
+        ng.gain.linearRampToValueAtTime(0.001, t + 0.22);
+
+        const comp = ac.createDynamicsCompressor();
+
+        o.connect(f);
+        f.connect(g);
+        g.connect(master);
+        noise.connect(ng);
+        ng.connect(master);
+        master.connect(comp);
+        comp.connect(ac.destination);
+
+        o.start(t);
+        o.stop(t + 0.35);
+        noise.start(t);
+        noise.stop(t + 0.22);
+      } catch(e) {}
+    }
+    function playWinSound() {
+      const ac = getAudio();
+      if (!ac) return;
+      try {
+        const t = ac.currentTime;
+        [520, 670, 820, 1040].forEach((f, i) => {
+          const o = ac.createOscillator();
+          const g = ac.createGain();
+          o.type = i === 3 ? 'sawtooth' : 'sine';
+          o.frequency.value = f;
+          g.gain.value = 0.12;
+          g.gain.setValueAtTime(0.12, t + i * 0.035);
+          g.gain.linearRampToValueAtTime(0.0001, t + 0.9 + i * 0.035);
+          const fl = ac.createBiquadFilter();
+          fl.type = 'lowpass';
+          fl.frequency.value = 2100;
+          o.connect(fl); fl.connect(g); g.connect(ac.destination);
+          o.start(t + i * 0.035);
+          o.stop(t + 1.6);
+        });
+      } catch(e) {}
+    }
+
+    // ==================== TELEGRAM HELPERS ====================
+    function updateTelegramMainButton(state, winnerName = '') {
+      if (!tg || !tg.MainButton) return;
+
+      if (state === 'start') {
+        tg.MainButton.setText('▶️ НАЧАТЬ БИТВУ');
+        tg.MainButton.show();
+        tg.MainButton.onClick(() => {
+          document.getElementById('btn-start').click();
+        });
+      } else if (state === 'running') {
+        tg.MainButton.hide();
+      } else if (state === 'paused') {
+        tg.MainButton.setText('▶️ ПРОДОЛЖИТЬ');
+        tg.MainButton.show();
+      } else if (state === 'win') {
+        tg.MainButton.setText('👑 ИГРАТЬ СНОВА');
+        tg.MainButton.show();
+        tg.MainButton.onClick(() => {
+          document.getElementById('btn-play-again').click();
+        });
+
+        // Bonus: offer to share victory (nice for viral)
+        setTimeout(() => {
+          if (tg && winnerName) {
+            tg.MainButton.setText('📤 ПОДЕЛИТЬСЯ ПОБЕДОЙ');
+            tg.MainButton.onClick(() => {
+              const text = `Я стал MR. BEAR! 🐻 Победил в Mr. Bear Game как ${winnerName}!\n\nПопробуй и ты: t.me/MrBearGameBot`;
+              try {
+                tg.shareToStory?.(text); // if available
+                tg.openTelegramLink?.(`https://t.me/share/url?url=https://t.me/MrBearGameBot&text=${encodeURIComponent(text)}`);
+              } catch(e) {
+                tg.openTelegramLink?.(`https://t.me/share/url?url=https://t.me/MrBearGameBot&text=${encodeURIComponent(text)}`);
+              }
+            });
+          }
+        }, 2200);
+      }
+    }
+
+    // ==================== SPAWN / SETUP ====================
+    function createPlayers(count, useReal = false, realUsers = null) {
+      const list = [];
+
+      // Fast placement for huge counts
+      const margin = MARGIN + 18;
+
+      for (let i = 0; i < count; i++) {
+        let name = null;
+
+        if (useReal && realUsers && realUsers[i]) {
+          const u = realUsers[i];
+          name = `${u.name.first} ${u.name.last}`;
+        } else {
+          // Always give a realistic full name so the final winner looks cool
+          name = generateRealisticName(i);
+        }
+
+        // uniform random placement (very fast)
+        const x = margin + Math.random() * (W - margin * 2);
+        const y = margin + Math.random() * (H - margin * 2);
+
+        // First ~MAX_VISUAL get to be beautiful from the start
+        const startVisual = (i < MAX_VISUAL);
+        const p = new Player(i, name, x, y, startVisual);
+
+        // For the initial visual ones, assign a proper avatar right away
+        if (startVisual) {
+          if (useReal && realUsers && realUsers[i]) {
+            const u = realUsers[i];
+            p.avatarUrl = u.picture.medium || u.picture.large;
+          } else {
+            p.avatarUrl = makeLocalAvatar(92000 + i * 31);
+          }
+          p.img = new Image();
+          p.img.onload = () => { p.imgLoaded = true; };
+          p.img.src = p.avatarUrl;
+        }
+
+        // initial direction
+        p.angle = Math.random() * Math.PI * 2;
+        const sp = p.currentSpeed;
+        p.vx = Math.cos(p.angle) * sp;
+        p.vy = Math.sin(p.angle) * sp;
+
+        list.push(p);
+      }
+
+      // Cheap separation passes — reduced for very large counts to avoid startup lag
+      if (count > 120 && count <= 450) {
+        const passes = count > 300 ? 1 : 2;
+        for (let pass = 0; pass < passes; pass++) {
+          for (let i = 0; i < list.length; i++) {
+            const a = list[i];
+            for (let j = i + 1; j < list.length; j++) {
+              const b = list[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const d2 = dx * dx + dy * dy;
+              const minD = 36;
+              if (d2 > 0.1 && d2 < minD * minD) {
+                const d = Math.sqrt(d2);
+                const push = (minD - d) * 0.45;
+                const nx = dx / d, ny = dy / d;
+                a.x -= nx * push;
+                a.y -= ny * push;
+                b.x += nx * push;
+                b.y += ny * push;
+              }
+            }
+          }
+        }
+      }
+      // For 450+ we skip heavy separation — the spatial grid + physics will clear the initial chaos very quickly
+
+      return list;
+    }
+
+    async function fetchRealUsers(count) {
+      try {
+        const res = await fetch(`https://randomuser.me/api/?results=${count}&inc=name,picture&nat=gb,us,fr,de,ca,au,br,es`);
+        if (!res.ok) throw new Error('bad response');
+        const data = await res.json();
+        return data.results;
+      } catch (e) {
+        console.warn('randomuser.me failed, using local avatars', e);
+        return null;
+      }
+    }
+
+    async function generatePlayers(count, forceReal = false) {
+      let realUsers = null;
+      if (forceReal && count <= 80) {
+        // Only try real users for reasonable counts (API + UX)
+        realUsers = await fetchRealUsers(Math.min(count, 50));
+      }
+      players = createPlayers(count, !!realUsers, realUsers);
+      totalInitial = players.length;
+
+      // Maintain alive list for performance (avoid filter every frame during 5k battles)
+      alivePlayers = players.slice();
+
+      // Build initial visual set
+      visualPlayers = players.filter(p => p.isVisual).slice(0, MAX_VISUAL);
+      // If for some reason we have fewer visuals than desired (very small count), fill
+      if (visualPlayers.length < Math.min(MAX_VISUAL, players.length)) {
+        promoteMoreVisuals(Math.min(MAX_VISUAL, players.length) - visualPlayers.length);
+      }
+
+      resetUI();
+    }
+
+    function resetUI() {
+      particles = [];
+      hits = 0;
+      elapsed = 0;
+      document.getElementById('hits').textContent = '0';
+      document.getElementById('time').textContent = '00:00';
+      document.getElementById('winner-overlay').classList.remove('show');
+      lastVisualRefresh = 0;
+      updateUIStats();
+    }
+
+    // ==================== COLLISION & PHYSICS (optimized for 5k+) ====================
+    function handleWall(p) {
+      const r = p.radius;
+      if (p.x - r < MARGIN) {
+        p.x = MARGIN + r;
+        p.vx = Math.abs(p.vx) * 0.96;
+      }
+      if (p.x + r > W - MARGIN) {
+        p.x = W - MARGIN - r;
+        p.vx = -Math.abs(p.vx) * 0.96;
+      }
+      if (p.y - r < MARGIN) {
+        p.y = MARGIN + r;
+        p.vy = Math.abs(p.vy) * 0.96;
+      }
+      if (p.y + r > H - MARGIN) {
+        p.y = H - MARGIN - r;
+        p.vy = -Math.abs(p.vy) * 0.96;
+      }
+    }
+
+    // Very fast spatial hash for collisions
+    function buildSpatialGrid(alive) {
+      const cols = Math.ceil(W / CELL_SIZE);
+      const rows = Math.ceil(H / CELL_SIZE);
+      const grid = new Array(cols * rows).fill(null).map(() => []);
+
+      for (const p of alive) {
+        const cx = Math.floor(p.x / CELL_SIZE);
+        const cy = Math.floor(p.y / CELL_SIZE);
+        const key = cy * cols + cx;
+        if (grid[key]) grid[key].push(p);
+      }
+      return { grid, cols, rows };
+    }
+
+    function getNearbyCandidates(p, gridData) {
+      const { grid, cols, rows } = gridData;
+      const cx = Math.floor(p.x / CELL_SIZE);
+      const cy = Math.floor(p.y / CELL_SIZE);
+      const out = [];
+
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          const x = cx + ox;
+          const y = cy + oy;
+          if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+          const key = y * cols + x;
+          const cell = grid[key];
+          if (cell) {
+            for (const other of cell) {
+              if (other !== p) out.push(other);
+            }
+          }
+        }
+      }
+      return out;
+    }
+
+    function resolveCollision(a, b, now) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 0.001;
+      const rSum = a.radius + b.radius;
+
+      if (d >= rSum) return false;
+
+      // separate
+      const overlap = (rSum - d) / 2 + 0.55;
+      const nx = dx / d;
+      const ny = dy / d;
+      a.x -= nx * overlap;
+      a.y -= ny * overlap;
+      b.x += nx * overlap;
+      b.y += ny * overlap;
+
+      // velocity exchange + jitter
+      const av = Math.hypot(a.vx, a.vy);
+      const bv = Math.hypot(b.vx, b.vy);
+      const rel = av + bv;
+
+      const tx = a.vx, ty = a.vy;
+      a.vx = b.vx * 0.93 + (Math.random() - 0.5) * 0.55;
+      a.vy = b.vy * 0.93 + (Math.random() - 0.5) * 0.55;
+      b.vx = tx * 0.93 + (Math.random() - 0.5) * 0.55;
+      b.vy = ty * 0.93 + (Math.random() - 0.5) * 0.55;
+
+      // speed cap
+      const maxS = 3.5 * settings.speed;
+      let na = Math.hypot(a.vx, a.vy);
+      if (na > maxS) { a.vx = (a.vx / na) * maxS; a.vy = (a.vy / na) * maxS; }
+      let nb = Math.hypot(b.vx, b.vy);
+      if (nb > maxS) { b.vx = (b.vx / nb) * maxS; b.vy = (b.vy / nb) * maxS; }
+
+      // ELIMINATION (only if cooldown allows)
+      // In endgame we want the last 1-2 players to resolve quickly once they touch
+      const currentAliveForHit = players.filter(pp => pp.alive).length;
+      const isEndgameHit = currentAliveForHit <= 4;
+      const hyperHit = currentAliveForHit <= 2;
+
+      const cooldown = isEndgameHit ? (hyperHit ? 320 : 480) : 1180;
+      const canA = (now - a.lastHit) > cooldown;
+      const canB = (now - b.lastHit) > cooldown;
+
+      if ((canA || canB) && rel > 1.28) {
+        const scoreA = a.power * (0.72 + av * 0.28) + (Math.random() - 0.5) * 0.28;
+        const scoreB = b.power * (0.72 + bv * 0.28) + (Math.random() - 0.5) * 0.28;
+
+        let loser = (scoreA < scoreB) ? a : b;
+        if (!canA && canB) loser = a;
+        if (!canB && canA) loser = b;
+
+        let eliminateChance = 0.57 + Math.min((rel - 1.35) * 0.065, 0.22);
+        if (isEndgameHit) {
+          eliminateChance = (hyperHit ? 0.82 : 0.73) + Math.min((rel - 1.28) * 0.08, 0.15);
+        }
+
+        if (Math.random() < eliminateChance) {
+          eliminatePlayer(loser, now);
+          hits++;
+          document.getElementById('hits').textContent = hits;
+          spawnParticles(loser.x, loser.y, 20, '#e76f51');
+          playHit(0.72, 0.95 + Math.random() * 0.2);
+
+          const winner = (loser === a) ? b : a;
+          const ws = Math.hypot(winner.vx, winner.vy);
+          if (ws > 0.5) {
+            winner.vx *= 1.13;
+            winner.vy *= 1.13;
+          }
+          return true;
+        } else if (rel > 2.0) {
+          playHit(0.32, 1.28);
+        }
+      }
+
+      a.lastHit = now;
+      b.lastHit = now;
+      if (Math.random() < 0.35) {
+        spawnParticles((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 6, '#ffe8c2');
+      }
+      return true;
+    }
+
+    function eliminatePlayer(p, now) {
+      p.alive = false;
+      p.vx *= 0.28;
+      p.vy *= 0.28;
+
+      const sp = Math.hypot(p.vx, p.vy) || 1.1;
+      p.vx += (Math.random() - 0.5) * 2.6;
+      p.vy += (Math.random() - 0.5) * 2.6;
+
+      // Only log "important" (visual) eliminations + occasional background ones
+      if (p.isVisual || Math.random() < 0.08) {
+        addElimLog(p);
+      }
+
+      // remove from visual set if present
+      const vidx = visualPlayers.indexOf(p);
+      if (vidx !== -1) {
+        visualPlayers.splice(vidx, 1);
+      }
+
+      // remove from alive list (perf critical)
+      const aidx = alivePlayers.indexOf(p);
+      if (aidx !== -1) {
+        alivePlayers.splice(aidx, 1);
+      }
+
+      // try to promote someone new from background into the visual spotlight
+      if (visualPlayers.length < MAX_VISUAL) {
+        promoteMoreVisuals(1);
+      }
+
+      setTimeout(() => {
+        const idx = players.indexOf(p);
+        if (idx !== -1 && !p.alive) {
+          // will be cleaned in updatePlayers
+        }
+      }, 380);
+
+      // Force UI refresh on elimination (important near the end)
+      updateUIStats();
+    }
+
+    // Promote random background survivors into the beautiful visual layer
+    function promoteMoreVisuals(howMany) {
+      const aliveNonVisual = players.filter(p => p.alive && !p.isVisual);
+      if (aliveNonVisual.length === 0) return;
+
+      // shuffle a bit
+      for (let k = 0; k < Math.min(howMany, aliveNonVisual.length); k++) {
+        const idx = Math.floor(Math.random() * aliveNonVisual.length);
+        const candidate = aliveNonVisual[idx];
+        if (!candidate || candidate.isVisual) continue;
+
+        candidate.promoteToVisual();
+        if (!visualPlayers.includes(candidate)) {
+          visualPlayers.push(candidate);
+        }
+        // remove from the temp list to avoid duplicates in this batch
+        aliveNonVisual.splice(idx, 1);
+      }
+    }
+
+    function updatePlayers(now) {
+      // Use the maintained alive list instead of filter — huge win when 3000-6000 players
+      const alive = alivePlayers;
+      const aliveCount = alive.length;
+      const isMassive = totalInitial > 650;
+      const endgame = aliveCount <= 4;
+      const hyperEndgame = aliveCount <= 2;
+
+      // 1. Movement (cheap)
+      for (const p of alive) {
+        // In endgame we NEVER use cheap logic — everyone must actively hunt
+        const isCheap = isMassive && !p.isVisual && !endgame;
+
+        if (endgame) {
+          // =====================================================
+          // ENDGAME: Strong pursuit so the game actually finishes
+          // When 1-2 players left they used to wander forever.
+          // =====================================================
+          // Very little random jitter
+          p.angle += (Math.random() - 0.5) * (hyperEndgame ? 0.022 : 0.042);
+
+          // Always search for the closest opponent (n<=4 is free)
+          let nearest = null;
+          let nd = Infinity;
+          let dx = 0, dy = 0;
+          for (const o of alive) {
+            if (o === p) continue;
+            const d = dist(p, o);
+            if (d < nd) { nd = d; nearest = o; }
+          }
+
+          if (nearest) {
+            dx = nearest.x - p.x;
+            dy = nearest.y - p.y;
+            let desired = Math.atan2(dy, dx);
+            let diff = desired - p.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+
+            // Strong homing — they actively run at each other
+            const homing = hyperEndgame ? 0.44 : 0.30;
+            p.angle += diff * homing;
+
+            // Extra pull when they are still far apart
+            if (nd > 65) {
+              p.angle += diff * 0.13;
+            }
+          }
+
+          // They move a bit faster and more directly in the finale
+          const speedMul = hyperEndgame ? 1.26 : 1.12;
+          const sp = p.currentSpeed * speedMul;
+
+          p.vx = Math.cos(p.angle) * sp * 0.79 + p.vx * 0.21;
+          p.vy = Math.sin(p.angle) * sp * 0.79 + p.vy * 0.21;
+
+          // Extra "magnet" force when exactly 2 players remain.
+          // This guarantees they will eventually meet even if they try to orbit.
+          if (hyperEndgame && nearest && nd > 40) {
+            const pull = 0.028;
+            p.vx += (dx / nd) * pull * 55;
+            p.vy += (dy / nd) * pull * 55;
+          }
+
+        } else if (isCheap) {
+          // very light random walk only (background in huge simulations)
+          p.angle += (Math.random() - 0.5) * 0.13;
+
+          const sp = p.currentSpeed;
+          p.vx = Math.cos(p.angle) * sp * 0.83 + p.vx * 0.17;
+          p.vy = Math.sin(p.angle) * sp * 0.83 + p.vy * 0.17;
+
+        } else {
+          // normal full wander + occasional aggression
+          const steer = (Math.random() - 0.5) * (0.105 + (1 - settings.aggro) * 0.07);
+          p.angle += steer;
+
+          if (settings.aggro > 0.12 && Math.random() < (isMassive ? 0.09 : 0.26)) {
+            // When very few players remain, always search everyone (even in massive sim)
+            const useFullSearch = aliveCount <= 6 || !isMassive;
+            const searchPool = useFullSearch ? alive : visualPlayers.filter(v => v.alive);
+            let nearest = null, nd = 99999;
+            for (const o of searchPool) {
+              if (o === p) continue;
+              const d = dist(p, o);
+              if (d < nd) { nd = d; nearest = o; }
+            }
+            if (nearest && nd < 260) {
+              const dx = nearest.x - p.x, dy = nearest.y - p.y;
+              let desired = Math.atan2(dy, dx);
+              let diff = desired - p.angle;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              p.angle += diff * (settings.aggro * (isMassive ? 0.045 : 0.065));
+            }
+          }
+
+          const sp = p.currentSpeed;
+          p.vx = Math.cos(p.angle) * sp * 0.83 + p.vx * 0.17;
+          p.vy = Math.sin(p.angle) * sp * 0.83 + p.vy * 0.17;
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        handleWall(p);
+      }
+
+      // 2. Collisions via spatial grid (the key for 5k+)
+      const gridData = buildSpatialGrid(alive);
+      const checked = new Set(); // avoid double work
+
+      for (const p of alive) {
+        const candidates = getNearbyCandidates(p, gridData);
+        for (const other of candidates) {
+          // make pair key to process each pair once
+          const key = p.id < other.id ? (p.id + ':' + other.id) : (other.id + ':' + p.id);
+          if (checked.has(key)) continue;
+          checked.add(key);
+
+          resolveCollision(p, other, now);
+        }
+      }
+
+      // 3. Clean up long-dead players (also keep alivePlayers in sync)
+      for (let i = players.length - 1; i >= 0; i--) {
+        const p = players[i];
+        if (!p.alive) {
+          const out = p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40;
+          if (out || (now - p.lastHit > 1750)) {
+            // purge from visual
+            const vidx = visualPlayers.indexOf(p);
+            if (vidx !== -1) visualPlayers.splice(vidx, 1);
+
+            // purge from alive list
+            const aidx = alivePlayers.indexOf(p);
+            if (aidx !== -1) alivePlayers.splice(aidx, 1);
+
+            players.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    // ==================== DRAW ====================
+    function drawBackground() {
+      // dark arena floor
+      const g = ctx.createRadialGradient(W/2, H/2, 80, W/2, H/2 + 60, Math.max(W, H) * 0.72);
+      g.addColorStop(0, '#242c2a');
+      g.addColorStop(0.55, '#1a211f');
+      g.addColorStop(1, '#141a18');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // subtle grid / arena lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      ctx.lineWidth = 1;
+      for (let x = MARGIN; x < W - MARGIN; x += 38) {
+        ctx.beginPath();
+        ctx.moveTo(x, MARGIN);
+        ctx.lineTo(x, H - MARGIN);
+        ctx.stroke();
+      }
+      for (let y = MARGIN; y < H - MARGIN; y += 38) {
+        ctx.beginPath();
+        ctx.moveTo(MARGIN, y);
+        ctx.lineTo(W - MARGIN, y);
+        ctx.stroke();
+      }
+
+      // border
+      ctx.strokeStyle = '#3a413f';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(MARGIN - 6, MARGIN - 6, W - MARGIN * 2 + 12, H - MARGIN * 2 + 12);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#55615e';
+      ctx.strokeRect(MARGIN + 3, MARGIN + 3, W - MARGIN * 2 - 6, H - MARGIN * 2 - 6);
+    }
+
+    function drawBearEars(x, y, r, rot = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      // left ear
+      ctx.fillStyle = '#3a2f24';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.58, -r * 0.72, r * 0.42, r * 0.47, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      // right ear
+      ctx.beginPath();
+      ctx.ellipse(r * 0.58, -r * 0.72, r * 0.42, r * 0.47, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      // inner ears (pinkish)
+      ctx.fillStyle = '#5f4637';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.58, -r * 0.74, r * 0.23, r * 0.27, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(r * 0.58, -r * 0.74, r * 0.23, r * 0.27, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPlayer(p) {
+      const { x, y, radius: r } = p;
+
+      // shadow
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x + 3, y + r * 0.92, r * 0.72, r * 0.26, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // bear ears behind head
+      drawBearEars(x, y, r);
+
+      // head circle clip + avatar
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (p.imgLoaded && p.img && p.img.complete) {
+        const iw = p.img.width || 128;
+        const ih = p.img.height || 128;
+        const scale = Math.max((r * 2) / iw, (r * 2) / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        ctx.drawImage(p.img, x - dw / 2, y - dh / 2, dw, dh);
+      } else {
+        // fallback nice gradient bear head
+        const grad = ctx.createRadialGradient(x - 6, y - 7, 9, x + 4, y + 9, r * 1.1);
+        grad.addColorStop(0, '#c9a17f');
+        grad.addColorStop(0.6, '#8d664e');
+        grad.addColorStop(1, '#5c4033');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      ctx.restore();
+
+      // head rim
+      ctx.strokeStyle = p.alive ? '#3a2f24' : '#2a2520';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // small snout highlight (cute)
+      ctx.fillStyle = 'rgba(255,240,220,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(x - 2, y + 5, r * 0.38, r * 0.26, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // name tag
+      if (p.alive) {
+        ctx.fillStyle = 'rgba(20,23,28,.72)';
+        ctx.fillRect(x - 34, y + r + 6, 68, 17);
+        ctx.fillStyle = '#e8e4d9';
+        ctx.font = '600 11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.name, x, y + r + 18);
+      }
+
+      // power aura when strong
+      if (p.alive && p.power > 1.1) {
+        ctx.strokeStyle = 'rgba(244,162,97,0.25)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 6 + Math.sin(Date.now() / 180) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // Cheap representation for the thousands of background fighters
+    function drawSwarmDots(aliveNonVisual) {
+      if (aliveNonVisual.length === 0) return;
+
+      // Adaptive sampling: far fewer dots during the heavy initial battles to reduce lag
+      let target = SWARM_SAMPLE;
+      if (aliveNonVisual.length > 2200) target = 75;
+      else if (aliveNonVisual.length > 900) target = 140;
+      else if (aliveNonVisual.length > 400) target = 220;
+
+      const step = Math.max(1, Math.floor(aliveNonVisual.length / target));
+      ctx.save();
+
+      for (let i = 0; i < aliveNonVisual.length; i += step) {
+        const p = aliveNonVisual[i];
+        if (!p || !p.alive) continue;
+
+        const s = 3.6; // small dot size
+        const alpha = 0.38 + (p.power - 0.8) * 0.25;
+
+        // tiny dark body
+        ctx.globalAlpha = Math.min(0.72, alpha);
+        ctx.fillStyle = p.power > 1.05 ? '#5c4636' : '#463a30';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // even tinier "ear" dots for bear feeling
+        ctx.fillStyle = '#2f2721';
+        ctx.beginPath();
+        ctx.arc(p.x - 2.2, p.y - 2.8, 1.6, 0, Math.PI * 2);
+        ctx.arc(p.x + 2.2, p.y - 2.8, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      drawBackground();
+
+      const alive = alivePlayers;
+      const nonVisualAlive = alive.filter(p => !p.isVisual);
+
+      // 1. Draw the massive background swarm (cheap dots) first
+      drawSwarmDots(nonVisualAlive);
+
+      // 2. Draw full beautiful visual players on top (sorted by y)
+      const sortedVisual = [...visualPlayers].filter(p => p.alive).sort((a, b) => a.y - b.y);
+
+      for (const p of sortedVisual) {
+        drawPlayer(p);
+      }
+
+      // 3. Also draw any dying (recently eliminated) visual players with low opacity
+      for (const p of visualPlayers) {
+        if (!p.alive) {
+          ctx.globalAlpha = 0.38;
+          drawPlayer(p);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      drawParticles();
+
+      // corner labels
+      ctx.fillStyle = 'rgba(230,225,210,0.08)';
+      ctx.font = '11px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('MR.BEAR ARENA', 18, 24);
+      ctx.textAlign = 'right';
+      ctx.fillText('LAST ONE STANDING', W - 18, 24);
+    }
+
+    // ==================== GAME LOOP ====================
+    function updateUIStats() {
+      const alive = alivePlayers;
+      const aliveCount = alive.length;
+      const visualAlive = visualPlayers.filter(p => p.alive).length;
+
+      document.getElementById('alive-count').textContent = aliveCount;
+      document.getElementById('total-count').textContent = totalInitial;
+      document.getElementById('visual-count').textContent = visualAlive;
+      document.getElementById('alive-list-count').textContent = visualAlive;
+
+      // Sidebar only shows the current "on-camera" visual fighters (max ~52)
+      const aliveEl = document.getElementById('alive-list');
+      aliveEl.innerHTML = '';
+
+      const toShow = visualPlayers.filter(p => p.alive).slice(0, MAX_VISUAL);
+      for (const p of toShow) {
+        const div = document.createElement('div');
+        div.className = 'player-item';
+        const imgSrc = p.avatarUrl || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjgiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAyOCAyOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSIxNCIgY3k9IjE0IiByPSIxNCIgZmlsbD0iIzM4MzgzOCIvPjwvc3ZnPg==';
+        div.innerHTML = `
+          <img src="${imgSrc}" alt="">
+          <div class="name">${p.name}</div>
+        `;
+        aliveEl.appendChild(div);
+      }
+
+      // Big mass info for 5k+ mode
+      const massInfo = document.getElementById('mass-info');
+      if (totalInitial > 420) {
+        massInfo.style.display = 'block';
+        const bgCount = aliveCount - visualAlive;
+        massInfo.innerHTML = `Всего в бою: <b>${aliveCount}</b> &nbsp;•&nbsp; Фоновых бойцов: <b>${bgCount}</b> (показаны точками)`;
+      } else {
+        massInfo.style.display = 'none';
+      }
+    }
+
+    let elimLogEl;
+    function addElimLog(p) {
+      if (!elimLogEl) elimLogEl = document.getElementById('elim-log');
+      const entry = document.createElement('div');
+      entry.className = 'entry';
+      entry.innerHTML = `<span class="name">${p.name}</span> выбыл`;
+      elimLogEl.prepend(entry);
+      // keep last ~18
+      while (elimLogEl.children.length > 18) elimLogEl.lastChild.remove();
+    }
+
+    function checkWin() {
+      const alive = alivePlayers;
+      if (alive.length === 1 && running) {
+        running = false;
+        cancelAnimationFrame(raf);
+
+        const winner = alive[0];
+
+        // If the final survivor was a pure background player, promote it now so we have a nice photo + real name
+        if (!winner.isVisual) {
+          winner.promoteToVisual();
+          if (!visualPlayers.includes(winner)) visualPlayers.push(winner);
+        }
+
+        // Final safety: give the winner a proper human name if it still looks generated
+        if (!winner.name || winner.name.startsWith('Медведь #') || winner.name.length < 5) {
+          winner.name = generateRealisticName(winner.id);
+        }
+
+        const overlay = document.getElementById('winner-overlay');
+        document.getElementById('winner-img').src = winner.avatarUrl || '';
+        document.getElementById('winner-name').textContent = winner.name;
+
+        overlay.classList.add('show');
+
+        // Telegram victory integration
+        updateTelegramMainButton('win', winner.name);
+
+        // big celebration particles + sound
+        playWinSound();
+        for (let i = 0; i < 5; i++) {
+          setTimeout(() => {
+            spawnParticles(winner.x + rand(-18, 18), winner.y + rand(-18, 18), 26, '#f4a261');
+          }, i * 70);
+        }
+      } else if (alive.length === 0 && running) {
+        running = false;
+        cancelAnimationFrame(raf);
+      }
+    }
+
+    function gameLoop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min((ts - lastTime) / 16.666, 2.4);
+      lastTime = ts;
+
+      if (running) {
+        elapsed += dt / 60;
+        document.getElementById('time').textContent = formatTime(elapsed);
+
+        updatePlayers(ts);
+        updateParticles();
+        draw();
+
+        // Occasionally promote new fighters into the visual layer
+        if (ts - lastVisualRefresh > 820) {
+          lastVisualRefresh = ts;
+          if (visualPlayers.length < MAX_VISUAL) {
+            promoteMoreVisuals(MAX_VISUAL - visualPlayers.length);
+          }
+          visualPlayers = visualPlayers.filter(p => p.alive);
+
+          // Force last few fighters to have nice avatars
+          const currentAliveForVisual = alivePlayers;
+          if (currentAliveForVisual.length <= 3) {
+            for (const p of currentAliveForVisual) {
+              if (!p.isVisual) p.promoteToVisual();
+            }
+            visualPlayers = currentAliveForVisual.slice();
+          }
+        }
+
+        // Throttle UI updates heavily during the chaotic initial battles (biggest source of lag with 3k-6k)
+        // We still refresh on important events (eliminations, win, buttons)
+        if (ts - lastUIUpdate > 190 || alivePlayers.length < 12) {
+          lastUIUpdate = ts;
+          updateUIStats();
+        }
+
+        checkWin();
+      } else {
+        // still draw when paused so UI feels alive
+        updateParticles();
+        draw();
+      }
+
+      raf = requestAnimationFrame(gameLoop);
+    }
+
+    // ==================== INPUT / UI ====================
+    function bindUI() {
+      // sliders
+      const count = document.getElementById('count');
+      const speed = document.getElementById('speed');
+      const aggro = document.getElementById('aggro');
+
+      const countVal = document.getElementById('count-val');
+      const speedVal = document.getElementById('speed-val');
+      const aggroVal = document.getElementById('aggro-val');
+
+      function sync() {
+        settings.count = parseInt(count.value, 10);
+        settings.speed = parseFloat(speed.value);
+        settings.aggro = parseFloat(aggro.value);
+        countVal.textContent = settings.count;
+        speedVal.textContent = settings.speed.toFixed(1);
+        aggroVal.textContent = settings.aggro.toFixed(1);
+      }
+
+      count.oninput = sync;
+      speed.oninput = sync;
+      aggro.oninput = sync;
+      sync();
+
+      // buttons
+      document.getElementById('btn-new').onclick = async () => {
+        const wasRunning = running;
+        running = false;
+        if (tg && tg.MainButton) tg.MainButton.hide();
+        await generatePlayers(settings.count, false);
+        draw();
+        updateUIStats();
+        if (isTelegram) updateTelegramMainButton('start');
+        if (wasRunning) running = true;
+      };
+
+      document.getElementById('btn-real').onclick = async () => {
+        const wasRunning = running;
+        running = false;
+        const btn = document.getElementById('btn-real');
+        const old = btn.textContent;
+        btn.textContent = 'Загрузка...';
+        btn.disabled = true;
+
+        await generatePlayers(settings.count, true);
+
+        btn.textContent = old;
+        btn.disabled = false;
+        draw();
+        updateUIStats();
+      };
+
+      document.getElementById('btn-start').onclick = () => {
+        if (players.length === 0) {
+          generatePlayers(settings.count, false).then(() => {
+            startBattle();
+          });
+        } else {
+          startBattle();
+        }
+      };
+
+      // Initial MainButton state for Telegram
+      setTimeout(() => {
+        if (isTelegram) {
+          updateTelegramMainButton('start');
+        }
+      }, 600);
+
+      document.getElementById('btn-pause').onclick = () => {
+        running = !running;
+        if (running) {
+          lastTime = 0;
+          document.getElementById('btn-pause').textContent = '⏸ Пауза';
+          updateTelegramMainButton('running');
+        } else {
+          document.getElementById('btn-pause').textContent = '▶ Продолжить';
+          updateTelegramMainButton('paused');
+        }
+      };
+
+      document.getElementById('btn-reset').onclick = () => {
+        running = false;
+        players = [];
+        visualPlayers = [];
+        alivePlayers = [];
+        particles = [];
+        document.getElementById('elim-log').innerHTML = '';
+        document.getElementById('alive-list').innerHTML = '';
+        document.getElementById('winner-overlay').classList.remove('show');
+        document.getElementById('alive-count').textContent = '0';
+        document.getElementById('visual-count').textContent = '0';
+        document.getElementById('time').textContent = '00:00';
+        document.getElementById('hits').textContent = '0';
+        document.getElementById('mass-info').style.display = 'none';
+        lastUIUpdate = 0;
+        if (tg && tg.MainButton) {
+          tg.MainButton.hide();
+          updateTelegramMainButton('start');
+        }
+        draw();
+        setTimeout(resizeCanvas, 50);
+      };
+
+      document.getElementById('btn-play-again').onclick = () => {
+        document.getElementById('winner-overlay').classList.remove('show');
+        if (tg && tg.MainButton) tg.MainButton.hide();
+        generatePlayers(settings.count, false).then(() => {
+          startBattle();
+        });
+      };
+
+      // click to nudge players on canvas (prefers visual, but can hit background too)
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        // Convert screen click to logical game coordinates
+        const scaleX = LOGICAL_W / rect.width;
+        const scaleY = LOGICAL_H / rect.height;
+        const cx = (e.clientX - rect.left) * scaleX;
+        const cy = (e.clientY - rect.top) * scaleY;
+
+        const alive = alivePlayers;
+        let closest = null;
+        let cd = 999;
+
+        // First try visual players (they are bigger targets)
+        for (const p of visualPlayers) {
+          if (!p.alive) continue;
+          const d = dist({x: cx, y: cy}, p);
+          if (d < cd) { cd = d; closest = p; }
+        }
+        // fallback to any
+        if (!closest || cd > 95) {
+          for (const p of alive) {
+            const d = dist({x: cx, y: cy}, p);
+            if (d < cd) { cd = d; closest = p; }
+          }
+        }
+
+        if (closest && cd < 135) {
+          const dx = closest.x - cx;
+          const dy = closest.y - cy;
+          const len = Math.hypot(dx, dy) || 1;
+          const impulse = closest.isVisual ? 5.8 : 3.8;
+          closest.vx += (dx / len) * impulse;
+          closest.vy += (dy / len) * impulse;
+          closest.angle = Math.atan2(closest.vy, closest.vx);
+
+          spawnParticles(closest.x, closest.y, closest.isVisual ? 11 : 5, '#f4a261');
+          playHit(closest.isVisual ? 0.3 : 0.18, closest.isVisual ? 1.55 : 1.9);
+        }
+      });
+
+      // initial keyboard hint
+      window.addEventListener('keydown', (e) => {
+        if (e.key.toLowerCase() === ' ' && document.activeElement.tagName === 'BODY') {
+          e.preventDefault();
+          running = !running;
+          document.getElementById('btn-pause').textContent = running ? '⏸ Пауза' : '▶ Продолжить';
+        }
+        if (e.key.toLowerCase() === 'r') {
+          document.getElementById('btn-reset').click();
+        }
+      });
+    }
+
+    function startBattle() {
+      if (alivePlayers.length < 2) {
+        // need fresh players
+        generatePlayers(settings.count, false).then(() => {
+          reallyStart();
+        });
+      } else {
+        reallyStart();
+      }
+      if (isTelegram && tg && tg.MainButton) {
+        tg.MainButton.hide();
+      }
+    }
+
+    function reallyStart() {
+      running = true;
+      lastTime = 0;
+      document.getElementById('btn-pause').textContent = '⏸ Пауза';
+      document.getElementById('elim-log').innerHTML = '';
+      document.getElementById('winner-overlay').classList.remove('show');
+
+      // Rebuild visual focus for the new round
+      visualPlayers = players.filter(p => p.isVisual && p.alive);
+      if (visualPlayers.length < Math.min(MAX_VISUAL, players.length)) {
+        promoteMoreVisuals(MAX_VISUAL - visualPlayers.length);
+      }
+
+      // give everyone a fresh push
+      players.forEach(p => {
+        if (p.alive) {
+          p.angle = rand(0, Math.PI * 2);
+          const sp = p.currentSpeed;
+          p.vx = Math.cos(p.angle) * sp;
+          p.vy = Math.sin(p.angle) * sp;
+        }
+      });
+
+      updateTelegramMainButton('running');
+      setTimeout(resizeCanvas, 80);
+    }
+
+    // ==================== BOOT ====================
+    async function boot() {
+      elimLogEl = document.getElementById('elim-log');
+      bindUI();
+
+      setupMobileTouch();
+
+      // start with nice set
+      await generatePlayers(settings.count, false);
+
+      // initial draw
+      draw();
+      updateUIStats();
+      resizeCanvas();
+
+      // kick the loop (even when paused it draws)
+      raf = requestAnimationFrame(gameLoop);
+
+      // small auto-hint after 3.6s
+      setTimeout(() => {
+        if (!running && players.length > 0) {
+          const hint = document.createElement('div');
+          hint.style.cssText = 'position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:11px;background:#222831;padding:2px 10px;border-radius:999px;opacity:.7;pointer-events:none';
+          hint.textContent = 'Нажми «Начать битву» или кликай по медведям';
+          const wrap = document.querySelector('.canvas-wrap');
+          if (wrap) {
+            wrap.style.position = 'relative';
+            wrap.appendChild(hint);
+            setTimeout(() => hint.remove(), 5200);
+          }
+        }
+      }, 3600);
+    }
+
+    // go
+    boot();
+  </script>
+</body>
+</html>
